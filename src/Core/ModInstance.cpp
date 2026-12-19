@@ -1,7 +1,10 @@
+#include "../pch.h"
+
 #include "ModInstance.h"
 
 #include "Bindings/BindingManager.h"
 #include "Utilities/Logger.h"
+#include "../Bindings/P/PlayerCharacter.h"
 
 ModInstance::ModInstance() { }
 
@@ -77,13 +80,13 @@ bool ModInstance::Initialize()
             }
         );
 
-        logger::info("Initialized Lua state for mod: {}", name);
+        LOG_INFO("[ModInstance]: Initialized Lua state for mod: {}", name);
 
         return true;
     }
     catch (const std::exception& e) {
-        logger::error(
-            "Failed to initialize Lua state for mod '{}': {}",
+        LOG_ERROR(
+            "[ModInstance]: Failed to initialize Lua state for mod '{}': {}",
             name,
             e.what()
         );
@@ -99,8 +102,8 @@ void ModInstance::RegisterForEvent(const std::string& eventName, sol::protected_
 {
     eventHandlers[eventName] = std::move(callback);
 
-    logger::info(
-        "Mod '{}' registered event '{}'",
+    LOG_INFO(
+        "[ModInstance]: Mod '{}' registered event '{}'",
         name,
         eventName
     );
@@ -120,8 +123,8 @@ void ModInstance::DispatchEvent(const std::string& eventName)
         if (!result.valid()) {
             sol::error error = result;
 
-            logger::error(
-                "Event '{}' failed in mod '{}': {}",
+            LOG_ERROR(
+                "[ModInstance]: Event '{}' failed in mod '{}': {}",
                 eventName,
                 name,
                 error.what()
@@ -129,8 +132,8 @@ void ModInstance::DispatchEvent(const std::string& eventName)
         }
     }
     catch (const std::exception& e) {
-        logger::error(
-            "Exception in event '{}' for mod '{}': {}",
+        LOG_ERROR(
+            "[ModInstance]: Exception in event '{}' for mod '{}': {}",
             eventName,
             name,
             e.what()
@@ -141,8 +144,8 @@ void ModInstance::DispatchEvent(const std::string& eventName)
 bool ModInstance::ExecuteMain()
 {
     if (!initialized || !lua) {
-        logger::error(
-            "Cannot execute mod '{}': Lua state is not initialized.",
+        LOG_ERROR(
+            "[ModInstance]: Cannot execute mod '{}': Lua state is not initialized.",
             name
         );
 
@@ -152,8 +155,8 @@ bool ModInstance::ExecuteMain()
     const auto mainFile = directory / this->mainFile;
 
     if (!std::filesystem::exists(mainFile)) {
-        logger::error(
-            "Main script not found for mod '{}': {}",
+        LOG_ERROR(
+            "[ModInstance]: Main script not found for mod '{}': {}",
             name,
             mainFile.string()
         );
@@ -171,8 +174,8 @@ bool ModInstance::ExecuteMain()
         if (!result.valid()) {
             sol::error error = result;
 
-            logger::error(
-                "Lua error in mod '{}': {}",
+            LOG_ERROR(
+                "[ModInstance]: Error in mod '{}': {}",
                 name,
                 error.what()
             );
@@ -180,13 +183,13 @@ bool ModInstance::ExecuteMain()
             return false;
         }
 
-        logger::info("Successfully executed mod: {}", name);
+        LOG_INFO("[ModInstance]: Successfully executed mod: {}", name);
 
         return true;
     }
     catch (const std::exception& e) {
         logger::error(
-            "Exception executing mod '{}': {}",
+            "[ModInstance]: Exception executing mod '{}': {}",
             name,
             e.what()
         );
@@ -206,7 +209,7 @@ void ModInstance::Shutdown()
     lua.reset();
     initialized = false;
 
-    logger::info("Shutdown Lua state for mod: {}", name);
+    LOG_INFO("[ModInstance]: Shutdown Lua state for mod: {}", name);
 }
 
 const std::string& ModInstance::GetName() const
@@ -218,7 +221,7 @@ sol::state& ModInstance::GetLuaState()
 {
     if (!lua || !initialized) {
         throw std::runtime_error(
-            "Lua state is not initialized for mod: " + name
+            "[ModInstance]: State is not initialized for mod: " + name
         );
     }
 

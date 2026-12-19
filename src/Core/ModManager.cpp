@@ -4,6 +4,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
+#include "../Bindings/P/PlayerCharacter.h"
 #include "ModManager.h"
 #include "ModInstance.h"
 #include "Utilities/Logger.h"
@@ -15,7 +16,7 @@ ModManager::ModManager()
 
 void ModManager::DispatchEvent(const std::string& eventName)
 {
-    logger::info("[ModManager] Dispatching event: {}", eventName);
+    LOG_INFO("[ModManager]: Dispatching event: {}", eventName);
 
     for (auto& mod : loadedMods) {
         mod->DispatchEvent(eventName);
@@ -24,13 +25,16 @@ void ModManager::DispatchEvent(const std::string& eventName)
 
 void ModManager::LoadMods(const std::filesystem::path& directory)
 {
+    if (auto* eventSource = RE::ScriptEventSourceHolder::GetSingleton()) {
+        eventSource->AddEventSink(PlayerCharacter::SpellCastEventSink::GetSingleton());
+    }
 
     if (!std::filesystem::exists(directory)) {
-        logger::warn("[ModManager] LuaMods directory does not exist: {}", directory.string());
+        LOG_WARN("[ModManager]: Mods directory does not exist: {}", directory.string());
         return;
     }
 
-    logger::info("[ModManager] Scanning Lua mods: {}", directory.string());
+    LOG_INFO("[ModManager]: Scanning Mods: {}", directory.string());
 
     for (const auto& entry : std::filesystem::directory_iterator(directory)) {
         if (!entry.is_directory()) {
@@ -40,7 +44,7 @@ void ModManager::LoadMods(const std::filesystem::path& directory)
         LoadMod(entry.path());
     }
 
-    logger::info("[ModManager] Finished loading Lua mods. Loaded: {}", loadedMods.size());
+    LOG_INFO("[ModManager]: Finished loading Mods. Loaded: {}", loadedMods.size());
 }
 
 bool ModManager::ReadManifest(
@@ -50,7 +54,7 @@ bool ModManager::ReadManifest(
     auto manifestPath = directory / "manifest.json";
 
     if (!std::filesystem::exists(manifestPath)) {
-        logger::error("[ModManager] Missing manifest.json: {}", directory.string());
+        LOG_ERROR("[ModManager]: Missing manifest.json: {}", directory.string());
         return false;
     }
 
@@ -66,14 +70,14 @@ bool ModManager::ReadManifest(
         if (!data.contains("name") ||
             !data.contains("version") ||
             !data.contains("main")) {
-            logger::error("Invalid manifest: {}", manifestPath.string());
+            LOG_ERROR("[ModManager]: Invalid manifest: {}", manifestPath.string());
             return false;
         }
 
         if (!data["name"].is_string() ||
             !data["version"].is_string() ||
             !data["main"].is_string()) {
-            logger::error("Invalid manifest field types: {}", manifestPath.string());
+            LOG_ERROR("[ModManager]: Invalid manifest field types: {}", manifestPath.string());
             return false;
         }
 
@@ -83,14 +87,14 @@ bool ModManager::ReadManifest(
         mod.mainFile = directory / data["main"].get<std::string>();
 
         if (!std::filesystem::exists(mod.mainFile)) {
-            logger::error("Main Lua file not found: {}", mod.mainFile.string());
+            LOG_ERROR("[ModManager]: Main Lua file not found: {}", mod.mainFile.string());
             return false;
         }
 
         return true;
     }
     catch (const std::exception& e) {
-        logger::error("[ModManager] Manifest parsing failed: {}", e.what());
+        LOG_ERROR("[ModManager]: Manifest parsing failed: {}", e.what());
         return false;
     }
 }
@@ -103,7 +107,7 @@ bool ModManager::LoadMod(const std::filesystem::path& directory)
         return false;
     }
 
-    logger::info("[ModManager] Loading mod: {} v{}", mod.name, mod.version);
+    LOG_INFO("[ModManager]: Loading Mod: {} v{}", mod.name, mod.version);
 
     auto instance = std::make_unique<ModInstance>(
         mod.name,
@@ -124,16 +128,19 @@ bool ModManager::LoadMod(const std::filesystem::path& directory)
 
     loadedMods.push_back(std::move(instance));
 
-    logger::info("[ModManager] Successfully loaded mod: {}", loadedMods.back()->name);
+    LOG_INFO("[ModManager]: Successfully loaded mod: {}", loadedMods.back()->name);
 
     return true;
 }
 
 void ModManager::Reset()
 {
-    logger::info("[ModManager] Resetting loaded Lua mods...");
+    LOG_INFO("[ModManager]: Resetting loaded mods...");
+
+    // Clear Lua callbacks first while the sol::state instances in loadedMods are still valid
+    PlayerCharacter::g_shoutSpellCallbacks.clear();
 
     loadedMods.clear();
 
-    logger::info("[ModManager] All Lua mods unloaded.");
+    LOG_INFO("[ModManager]: All mods unloaded.");
 }

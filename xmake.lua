@@ -13,6 +13,7 @@ set_policy('package.requires_lock', true)
 add_requires('lua 5.4.8', {configs = {shared = false}})
 add_requires('sol2 3.5.0', {configs = {includes_lua = false}})
 add_requires('nlohmann_json 3.12.0')
+add_requires("minhook", {configs = {shared = false}})
 
 local shared = os.getenv('CLIBDT_COMMONLIB_SOURCE')
 
@@ -44,7 +45,7 @@ target('LuaLoader')
     
     add_includedirs('src')
 
-    add_packages('lua', 'sol2', 'nlohmann_json')
+    add_packages('lua', 'sol2', 'nlohmann_json', 'minhook')
     
     for _, variable in ipairs({'CLIBDT_CLIBUTIL_SOURCE', 'CLIBDT_XBYAK_SOURCE'}) do
         local root = os.getenv(variable)

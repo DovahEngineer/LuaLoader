@@ -7,17 +7,9 @@
 #include "BindingManager.h"
 #include "Utilities/Logger.h"
 
-namespace
-{
-}
-
 void BindingManager::Register(sol::state& lua)
 {
-    logger::info("Registering Debug...");
-    Debug::Register(lua);
-
-    logger::info("Registering PlayerCharacter...");
     PlayerCharacter::Register(lua);
 
-    logger::info("Lua bindings registered successfully.");
+    LOG_INFO("[BindingManager]: PlayerCharacter bindings registered successfully.");
 }

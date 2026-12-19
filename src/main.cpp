@@ -26,7 +26,7 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
                 return;
             }
 
-            logger::info("DataLoaded received.");
+            LOG_INFO("DataLoaded received.");
 
             modManager->LoadMods(modsDirectory);
 
@@ -77,15 +77,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse)
         return false;
     }
 
-    logger::info("================================");
-    logger::info("LuaLoader starting...");
-    logger::info("================================");
-
-    logger::info("Lua runtime initialized successfully.");
-
-    logger::info("================================");
-    logger::info("LuaLoader loaded successfully.");
-    logger::info("================================");
+    LOG_INFO("Runtime initialized successfully.");
 
     modManager = std::make_unique<ModManager>();
 

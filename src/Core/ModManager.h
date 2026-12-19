@@ -16,6 +16,7 @@ public:
 
     void Reset();
 
+    void DispatchEvent(const std::string& eventName);
 private:
     bool LoadMod(const std::filesystem::path& directory);
     bool ReadManifest(const std::filesystem::path& directory, ModInstance& mod);

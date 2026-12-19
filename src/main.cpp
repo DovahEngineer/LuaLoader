@@ -8,16 +8,64 @@ namespace
     std::unique_ptr<ModManager> modManager;
 
     std::filesystem::path modsDirectory;
+
+    bool modsLoaded = false;
 }
 
 void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
 {
-    if(!a_msg) return;
+    if (!a_msg || !modManager) {
+        return;
+    }
 
-    if (a_msg->type == SKSE::MessagingInterface::kPostLoadGame || a_msg->type == SKSE::MessagingInterface::kNewGame) 
+    switch (a_msg->type)
     {
-        modManager->Reset();
-        modManager->LoadMods(modsDirectory);
+        case SKSE::MessagingInterface::kDataLoaded:
+        {
+            if (modsLoaded) {
+                return;
+            }
+
+            logger::info("DataLoaded received.");
+
+            modManager->LoadMods(modsDirectory);
+
+            modsLoaded = true;
+
+            modManager->DispatchEvent("DataLoaded");
+
+            break;
+        }
+
+        case SKSE::MessagingInterface::kPreLoadGame:
+        {
+            if (modsLoaded) {
+                modManager->DispatchEvent("PreLoadGame");
+            }
+
+            break;
+        }
+
+        case SKSE::MessagingInterface::kPostLoadGame:
+        {
+            if (modsLoaded) {
+                modManager->DispatchEvent("SaveLoaded");
+            }
+
+            break;
+        }
+
+        case SKSE::MessagingInterface::kNewGame:
+        {
+            if (modsLoaded) {
+                modManager->DispatchEvent("NewGame");
+            }
+
+            break;
+        }
+
+        default:
+            break;
     }
 }
 

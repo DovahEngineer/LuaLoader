@@ -13,7 +13,7 @@ void ShowNotification(const char* a_message)
         auto hudData = uiQueue->CreateUIMessageData(intStr->hudData);
         
         if (auto data = static_cast<RE::HUDData*>(hudData)) {
-            data->type = RE::HUD_MESSAGE_TYPE::kDragonSoulAbsorbed;
+            data->type = RE::HUD_MESSAGE_TYPE::kNotification;
             data->text = a_message;
             uiQueue->AddMessage(intStr->hudMenu, RE::UI_MESSAGE_TYPE::kUpdate, data);
         }
@@ -38,6 +38,6 @@ void Debug::Notification(const std::string& message)
 
     taskInterface->AddTask([message]() {
         // RE::DebugMessageBox(message.c_str());
-        ShowNotification(message.c_str());
+        // ShowNotification(message.c_str());
     });
 }

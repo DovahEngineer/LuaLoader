@@ -13,15 +13,24 @@ using json = nlohmann::json;
 ModManager::ModManager()
 {}
 
+void ModManager::DispatchEvent(const std::string& eventName)
+{
+    logger::info("[ModManager] Dispatching event: {}", eventName);
+
+    for (auto& mod : loadedMods) {
+        mod->DispatchEvent(eventName);
+    }
+}
+
 void ModManager::LoadMods(const std::filesystem::path& directory)
 {
 
     if (!std::filesystem::exists(directory)) {
-        logger::warn("LuaMods directory does not exist: {}", directory.string());
+        logger::warn("[ModManager] LuaMods directory does not exist: {}", directory.string());
         return;
     }
 
-    logger::info("Scanning Lua mods: {}", directory.string());
+    logger::info("[ModManager] Scanning Lua mods: {}", directory.string());
 
     for (const auto& entry : std::filesystem::directory_iterator(directory)) {
         if (!entry.is_directory()) {
@@ -31,7 +40,7 @@ void ModManager::LoadMods(const std::filesystem::path& directory)
         LoadMod(entry.path());
     }
 
-    logger::info("Finished loading Lua mods. Loaded: {}", loadedMods.size());
+    logger::info("[ModManager] Finished loading Lua mods. Loaded: {}", loadedMods.size());
 }
 
 bool ModManager::ReadManifest(
@@ -41,7 +50,7 @@ bool ModManager::ReadManifest(
     auto manifestPath = directory / "manifest.json";
 
     if (!std::filesystem::exists(manifestPath)) {
-        logger::error("Missing manifest.json: {}", directory.string());
+        logger::error("[ModManager] Missing manifest.json: {}", directory.string());
         return false;
     }
 
@@ -81,7 +90,7 @@ bool ModManager::ReadManifest(
         return true;
     }
     catch (const std::exception& e) {
-        logger::error("Manifest parsing failed: {}", e.what());
+        logger::error("[ModManager] Manifest parsing failed: {}", e.what());
         return false;
     }
 }
@@ -94,7 +103,7 @@ bool ModManager::LoadMod(const std::filesystem::path& directory)
         return false;
     }
 
-    logger::info("Loading mod: {} v{}", mod.name, mod.version);
+    logger::info("[ModManager] Loading mod: {} v{}", mod.name, mod.version);
 
     auto instance = std::make_unique<ModInstance>(
         mod.name,
@@ -115,16 +124,16 @@ bool ModManager::LoadMod(const std::filesystem::path& directory)
 
     loadedMods.push_back(std::move(instance));
 
-    logger::info("Successfully loaded mod: {}", loadedMods.back()->name);
+    logger::info("[ModManager] Successfully loaded mod: {}", loadedMods.back()->name);
 
     return true;
 }
 
 void ModManager::Reset()
 {
-    logger::info("Resetting loaded Lua mods...");
+    logger::info("[ModManager] Resetting loaded Lua mods...");
 
     loadedMods.clear();
 
-    logger::info("All Lua mods unloaded.");
+    logger::info("[ModManager] All Lua mods unloaded.");
 }

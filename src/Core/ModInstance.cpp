@@ -39,6 +39,44 @@ bool ModInstance::Initialize()
 
         initialized = true;
 
+        lua->set_function(
+            "RegisterForEvent",
+            [this](
+                const std::string& eventName,
+                sol::protected_function callback
+            )
+            {
+                RegisterForEvent(eventName, std::move(callback));
+            }
+        );
+
+        lua->set_function(
+            "print",
+            [this](sol::variadic_args args, sol::this_state ts)
+            {
+                sol::state_view luaState(ts);
+                std::string message;
+
+                for (auto arg : args) {
+                    if (!message.empty()) {
+                        message += "\t";
+                    }
+
+                    sol::protected_function tostring =
+                        luaState["tostring"];
+
+                    sol::protected_function_result result =
+                        tostring(arg);
+
+                    if (result.valid()) {
+                        message += result.get<std::string>();
+                    }
+                }
+
+                logger::info("[{}] {}", name, message);
+            }
+        );
+
         logger::info("Initialized Lua state for mod: {}", name);
 
         return true;
@@ -54,6 +92,49 @@ bool ModInstance::Initialize()
         initialized = false;
 
         return false;
+    }
+}
+
+void ModInstance::RegisterForEvent(const std::string& eventName, sol::protected_function callback)
+{
+    eventHandlers[eventName] = std::move(callback);
+
+    logger::info(
+        "Mod '{}' registered event '{}'",
+        name,
+        eventName
+    );
+}
+
+void ModInstance::DispatchEvent(const std::string& eventName)
+{
+    auto it = eventHandlers.find(eventName);
+
+    if (it == eventHandlers.end()) {
+        return;
+    }
+
+    try {
+        sol::protected_function_result result = it->second(eventName);
+
+        if (!result.valid()) {
+            sol::error error = result;
+
+            logger::error(
+                "Event '{}' failed in mod '{}': {}",
+                eventName,
+                name,
+                error.what()
+            );
+        }
+    }
+    catch (const std::exception& e) {
+        logger::error(
+            "Exception in event '{}' for mod '{}': {}",
+            eventName,
+            name,
+            e.what()
+        );
     }
 }
 
@@ -119,6 +200,8 @@ void ModInstance::Shutdown()
     if (!initialized && !lua) {
         return;
     }
+
+    eventHandlers.clear();
 
     lua.reset();
     initialized = false;

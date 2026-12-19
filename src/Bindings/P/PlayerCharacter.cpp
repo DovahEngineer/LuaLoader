@@ -4,10 +4,10 @@
 
 #include "../../Utilities/Logger.h"
 
+#include <tuple>
+
 void PlayerCharacter::Register(sol::state& lua)
 {
-    // logger::info("Entering PlayerCharacter::Register");
-
     auto playerCharacter = lua.create_table();
 
     playerCharacter.set_function(

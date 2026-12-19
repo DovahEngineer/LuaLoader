@@ -27,6 +27,13 @@ public:
 
     sol::state& GetLuaState();
 
+    void RegisterForEvent(
+        const std::string& eventName,
+        sol::protected_function callback
+    );
+
+    void DispatchEvent(const std::string& eventName);
+
 // private:
     std::string name;
     std::string version;
@@ -37,4 +44,7 @@ public:
     std::unique_ptr<sol::state> lua;
 
     bool initialized = false;
+
+private:
+    std::unordered_map<std::string, sol::protected_function> eventHandlers;
 };

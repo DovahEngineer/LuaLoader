@@ -443,6 +443,12 @@ void PlayerCharacter::Register(sol::state& lua)
         "RegisterCustomShout",
         [](std::string a_shoutName, std::string a_description, sol::protected_function a_onCastCallback) -> RE::FormID
         {
+            const std::array<std::string, 3> customWords{
+                "Summon",
+                "Chest",
+                "Now"
+            };
+
             auto* player = RE::PlayerCharacter::GetSingleton();
             auto* templateShout = RE::TESForm::LookupByID<RE::TESShout>(0x00013E07); // Unrelenting Force
             auto* templateMGEF = RE::TESForm::LookupByID<RE::EffectSetting>(0x0004DBA3); // Soul Trap MGEF
@@ -485,6 +491,7 @@ void PlayerCharacter::Register(sol::state& lua)
 
             // 3. Copy variations (word + spell) and attach customMGEF
             for (int i = 0; i < 3; ++i) {
+                
                 const auto& srcVar = templateShout->variations[i];
                 auto& dstVar = customShout->variations[i];
 

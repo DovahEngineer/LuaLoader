@@ -83,7 +83,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse)
 
     modsDirectory =
         std::filesystem::current_path() /
-        "Data" / "SKSE" / "Plugins" / "LuaMods";
+        "Data" / "SKSE" / "Plugins" / "Mods";
 
     auto messaging = SKSE::GetMessagingInterface();
     if (!messaging->RegisterListener(OnSKSEMessage)) {

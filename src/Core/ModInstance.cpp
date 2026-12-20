@@ -3,8 +3,7 @@
 #include "ModInstance.h"
 
 #include "Bindings/BindingManager.h"
-#include "Utilities/Logger.h"
-#include "../Bindings/P/PlayerCharacter.h"
+#include "../Bindings/P/Player.h"
 
 ModInstance::ModInstance() { }
 

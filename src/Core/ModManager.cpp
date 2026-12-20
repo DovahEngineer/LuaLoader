@@ -2,17 +2,21 @@
 
 #include <memory>
 #include <fstream>
-#include <nlohmann/json.hpp>
 
-#include "../Bindings/P/PlayerCharacter.h"
+#include "../Bindings/P/Player.h"
+
 #include "ModManager.h"
 #include "ModInstance.h"
-#include "Utilities/Logger.h"
 
-using json = nlohmann::json;
 
 ModManager::ModManager()
 {}
+
+ModManager::~ModManager()
+{
+    Player::ClearCustomShoutsOnLoad();
+    loadedMods.clear();
+}
 
 void ModManager::DispatchEvent(const std::string& eventName)
 {
@@ -26,7 +30,7 @@ void ModManager::DispatchEvent(const std::string& eventName)
 void ModManager::LoadMods(const std::filesystem::path& directory)
 {
     if (auto* eventSource = RE::ScriptEventSourceHolder::GetSingleton()) {
-        eventSource->AddEventSink(PlayerCharacter::SpellCastEventSink::GetSingleton());
+        eventSource->AddEventSink(Player::SpellCastEventSink::GetSingleton());
     }
 
     if (!std::filesystem::exists(directory)) {
@@ -131,16 +135,4 @@ bool ModManager::LoadMod(const std::filesystem::path& directory)
     LOG_INFO("[ModManager]: Successfully loaded mod: {}", loadedMods.back()->name);
 
     return true;
-}
-
-void ModManager::Reset()
-{
-    LOG_INFO("[ModManager]: Resetting loaded mods...");
-
-    // Clear Lua callbacks first while the sol::state instances in loadedMods are still valid
-    PlayerCharacter::g_shoutSpellCallbacks.clear();
-
-    loadedMods.clear();
-
-    LOG_INFO("[ModManager]: All mods unloaded.");
 }

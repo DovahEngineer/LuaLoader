@@ -2,6 +2,7 @@
 
 #include "Utilities/Logger.h"
 #include "Core/ModManager.h"
+#include "Bindings/P/Player.h"
 
 namespace
 {
@@ -37,8 +38,23 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
             break;
         }
 
+        case SKSE::MessagingInterface::kSaveGame:
+        {
+            Player::OnPreSaveGame();
+
+            if (auto* taskInterface = SKSE::GetTaskInterface()) {
+                taskInterface->AddTask([]() {
+                    Player::OnPostSaveGame();
+                });
+            }
+
+            break;
+        }
+
         case SKSE::MessagingInterface::kPreLoadGame:
         {
+            Player::ClearCustomShoutsOnLoad();
+
             if (modsLoaded) {
                 modManager->DispatchEvent("PreLoadGame");
             }
@@ -57,6 +73,8 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
 
         case SKSE::MessagingInterface::kNewGame:
         {
+            Player::ClearCustomShoutsOnLoad();
+            
             if (modsLoaded) {
                 modManager->DispatchEvent("NewGame");
             }

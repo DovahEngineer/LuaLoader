@@ -2,6 +2,8 @@
 
 #include "Utilities/Logger.h"
 
+#include <nlohmann/json.hpp>
+
 #include <SKSE/SKSE.h>
 #include <RE/Skyrim.h>
 #include <RE/M/Misc.h>
@@ -12,6 +14,11 @@
 
 #include <RE/B/BSSoundHandle.h>
 #include <RE/B/BSAudioManager.h>
+
+#include <sol/sol.hpp>
+#include <MinHook.h>
+
+using json = nlohmann::json;
 
 // Comment this line out (or define it via xmake/CMake) to strip all dev logs at compile time
 #define ENABLE_DEV_LOGS

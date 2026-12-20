@@ -11,10 +11,9 @@ class ModManager
 {
 public:
     ModManager();
+    ~ModManager();
 
     void LoadMods(const std::filesystem::path& directory);
-
-    void Reset();
 
     void DispatchEvent(const std::string& eventName);
 private:

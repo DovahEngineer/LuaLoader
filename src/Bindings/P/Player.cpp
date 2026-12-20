@@ -3,6 +3,7 @@
 namespace Player
 {
     // Helper to remove a TESShout from an Actor's TESSpellList (which holds both spells and shouts)
+    // UNUSED
     void RemoveShoutFromActor(RE::Actor *a_actor, RE::TESShout *a_shout)
     {
         if (!a_actor || !a_shout)
@@ -38,6 +39,7 @@ namespace Player
         }
     }
 
+    // UNUSED
     void OnPreSaveGame()
     {
         auto *player = RE::PlayerCharacter::GetSingleton();
@@ -72,6 +74,7 @@ namespace Player
         }
     }
 
+    // UNUSED
     void OnPostSaveGame()
     {
         auto *player = RE::PlayerCharacter::GetSingleton();
@@ -103,6 +106,7 @@ namespace Player
         }
     }
 
+    // UNUSED
     void ClearCustomShoutsOnLoad()
     {
         {
@@ -114,6 +118,7 @@ namespace Player
             g_shoutSpellCallbacks.clear();
         }
     }
+
     void PlayShortMagicSound()
     {
         auto *player = RE::PlayerCharacter::GetSingleton();
@@ -595,20 +600,19 @@ namespace Player
                 customMGEF->data.flags.reset(RE::EffectSetting::EffectSettingData::Flag::kDetrimental);
                 customMGEF->data.delivery = RE::MagicSystem::Delivery::kSelf;
 
+                std::array<std::string, 3> words = { "S", "I", "N" };
+                std::array<std::string, 3> translations = { "Summon", "Item", "Now" };
+
                 // 3. Copy variations (word + spell) and attach customMGEF
                 for (int i = 0; i < 3; ++i)
                 {
-
-                    const auto &srcVar = templateShout->variations[i];
+                    const RE::TESShout::Variation &srcVar = templateShout->variations[i];
                     auto &dstVar = customShout->variations[i];
 
                     dstVar.word = srcVar.word;
-                    dstVar.recoveryTime = 5.0f;
+                    dstVar.recoveryTime = 2.0f;
 
-                    if (dstVar.word)
-                    {
-                        player->UnlockWord(dstVar.word);
-                    }
+                    player->UnlockWord(dstVar.word);
 
                     if (srcVar.spell)
                     {
@@ -619,7 +623,7 @@ namespace Player
                             if (auto *customWordSpell = dupSpellForm->As<RE::SpellItem>())
                             {
                                 customWordSpell->formFlags |= RE::TESForm::RecordFlags::kTemporary;
-                                customWordSpell->SetFullName(a_shoutName.c_str());
+                                customWordSpell->SetFullName(words[i].c_str());
                                 customWordSpell->descriptionText.id = 0; // Clear spell DESC ID too
                                 customWordSpell->data.spellType = RE::MagicSystem::SpellType::kVoicePower;
                                 customWordSpell->effects.clear();

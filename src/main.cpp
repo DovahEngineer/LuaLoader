@@ -59,20 +59,20 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
 
         case SKSE::MessagingInterface::kSaveGame:
         {
-            Player::OnPreSaveGame();
+            // Player::OnPreSaveGame();
 
-            if (auto* taskInterface = SKSE::GetTaskInterface()) {
-                taskInterface->AddTask([]() {
-                    Player::OnPostSaveGame();
-                });
-            }
+            // if (auto* taskInterface = SKSE::GetTaskInterface()) {
+            //     taskInterface->AddTask([]() {
+            //         Player::OnPostSaveGame();
+            //     });
+            // }
 
             break;
         }
 
         case SKSE::MessagingInterface::kPreLoadGame:
         {
-            Player::ClearCustomShoutsOnLoad();
+            // Player::ClearCustomShoutsOnLoad();
 
             if (modsLoaded) {
                 modManager->DispatchEvent("PreLoadGame");
@@ -92,7 +92,7 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
 
         case SKSE::MessagingInterface::kNewGame:
         {
-            Player::ClearCustomShoutsOnLoad();
+            // Player::ClearCustomShoutsOnLoad();
 
             if (modsLoaded) {
                 modManager->DispatchEvent("NewGame");
@@ -123,6 +123,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* skse)
         "Data" / "SKSE" / "Plugins" / "Mods";
 
     auto messaging = SKSE::GetMessagingInterface();
+    
     if (!messaging->RegisterListener(OnSKSEMessage)) {
         return false;
     }

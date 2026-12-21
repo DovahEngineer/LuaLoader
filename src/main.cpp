@@ -53,7 +53,7 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
 
         case SKSE::MessagingInterface::kPreLoadGame:
         {
-            // Player::ClearCustomShoutsOnLoad();
+            Player::ClearCustomShoutsOnLoad();
 
             if (modsLoaded) {
                 modManager->DispatchEvent("PreLoadGame");
@@ -73,7 +73,7 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
 
         case SKSE::MessagingInterface::kNewGame:
         {
-            // Player::ClearCustomShoutsOnLoad();
+            Player::ClearCustomShoutsOnLoad();
 
             if (modsLoaded) {
                 modManager->DispatchEvent("NewGame");

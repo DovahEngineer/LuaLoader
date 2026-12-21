@@ -14,7 +14,6 @@ ModManager::ModManager()
 
 ModManager::~ModManager()
 {
-    Player::ClearCustomShoutsOnLoad();
     loadedMods.clear();
 }
 

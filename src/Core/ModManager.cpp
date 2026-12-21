@@ -4,6 +4,7 @@
 #include <fstream>
 
 #include "../Bindings/P/Player.h"
+#include "../Bindings/S/SeptimTexture.h"
 
 #include "ModManager.h"
 #include "ModInstance.h"
@@ -28,9 +29,8 @@ void ModManager::DispatchEvent(const std::string& eventName)
 
 void ModManager::LoadMods(const std::filesystem::path& directory)
 {
-    if (auto* eventSource = RE::ScriptEventSourceHolder::GetSingleton()) {
-        eventSource->AddEventSink(Player::SpellCastEventSink::GetSingleton());
-    }
+    Player::RegisterForEvents();
+    SeptimTexture::RegisterForEvents();
 
     if (!std::filesystem::exists(directory)) {
         LOG_WARN("[ModManager]: Mods directory does not exist: {}", directory.string());

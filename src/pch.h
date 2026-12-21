@@ -8,6 +8,12 @@
 #include <RE/Skyrim.h>
 #include <RE/M/Misc.h>
 
+#include <RE/B/BSGeometry.h>
+#include <RE/B/BSLightingShaderProperty.h>
+#include <RE/B/BSShaderTextureSet.h>
+#include <RE/B/BGSTextureSet.h>
+#include <RE/N/NiRTTI.h>
+
 #include <RE/H/HUDData.h>
 #include <RE/I/InterfaceStrings.h>
 #include <RE/U/UIMessageQueue.h>

@@ -6,8 +6,8 @@ namespace Player
 {
     struct CustomShoutEntry
     {
-        RE::TESShout* shout{ nullptr };
-        bool wasEquippedBeforeSave{ false };
+        RE::TESShout *shout{nullptr};
+        bool wasEquippedBeforeSave{false};
     };
 
     inline std::mutex g_shoutCallbacksMutex;
@@ -16,28 +16,28 @@ namespace Player
     inline std::mutex g_customShoutsMutex;
     inline std::vector<CustomShoutEntry> g_customShouts;
 
-    void RemoveShoutFromActor(RE::Actor* a_actor, RE::TESShout* a_shout);
+    void RemoveShoutFromActor(RE::Actor *a_actor, RE::TESShout *a_shout);
 
     void OnPreSaveGame();
     void OnPostSaveGame();
     void ClearCustomShoutsOnLoad();
 
     void PlayShortMagicSound();
-    void Register(sol::state& lua);
+    void Register(sol::state &lua);
 
     // Event sink that catches when the player casts any spell or shout word
     class SpellCastEventSink : public RE::BSTEventSink<RE::TESSpellCastEvent>
     {
     public:
-        static SpellCastEventSink* GetSingleton()
+        static SpellCastEventSink *GetSingleton()
         {
             static SpellCastEventSink singleton;
             return &singleton;
         }
 
         RE::BSEventNotifyControl ProcessEvent(
-            const RE::TESSpellCastEvent* a_event,
-            RE::BSTEventSource<RE::TESSpellCastEvent>*) override
+            const RE::TESSpellCastEvent *a_event,
+            RE::BSTEventSource<RE::TESSpellCastEvent> *) override
         {
             if (!a_event || !a_event->object || !a_event->object->IsPlayerRef())
             {
@@ -59,7 +59,7 @@ namespace Player
 
             LOG_INFO("SpellCastEventSink: Custom shout cast (Spell FormID {:08X})", spellID);
 
-            if (auto* taskInterface = SKSE::GetTaskInterface())
+            if (auto *taskInterface = SKSE::GetTaskInterface())
             {
                 taskInterface->AddTask([callback, spellID]()
                                        {
@@ -79,4 +79,28 @@ namespace Player
             return RE::BSEventNotifyControl::kContinue;
         }
     };
+
+    RE::ScriptEventSourceHolder *holder = nullptr;
+    SpellCastEventSink *sink = nullptr;
+
+    void RegisterForEvents()
+    {
+        if (!holder)
+        {
+            holder = RE::ScriptEventSourceHolder::GetSingleton();
+        }
+
+        if (sink)
+        {
+            holder->RemoveEventSink<RE::TESSpellCastEvent>(sink);
+            sink = nullptr;
+        }
+
+        if (!sink)
+        {
+            sink = SpellCastEventSink::GetSingleton();
+        }
+
+        holder->AddEventSink<RE::TESSpellCastEvent>(sink);
+    }
 } // namespace Player

@@ -72,8 +72,22 @@ Player.RegisterCustomShout(
 
 ## License
 
-Copyright (C) 2026 `DovahEngineer`
+Copyright (c) 2026 Dovah Engineer. All Rights Reserved.
 
-This program is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+1. Permissions
+You are permitted to:
+  a. Download and use this software for personal, non-commercial use from the official distribution channel(s) authorized by the copyright holder.
+  b. View the source code on the official public repository for learning, inspection, or debugging purposes.
+  c. Fork the official repository and submit Pull Requests or issue reports solely for the purpose of contributing improvements back to the official project.
 
-This program is distributed in the hope that it will be useful, but **WITHOUT ANY WARRANTY**; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [GNU General Public License](LICENSE.txt) for more details.
+2. Restrictions
+Without explicit prior written permission from the copyright holder, you may NOT:
+  a. Redistribute, re-upload, mirror, or publish this software, its source code, or compiled binaries on any website, mod hub, package registry, or other channel.
+  b. Distribute modified versions, derivative works, or bundled packs containing this software.
+  c. Sell, rent, sublicense, or otherwise commercially exploit this software or any part of it.
+
+3. Contributions
+By submitting a Pull Request, patch, or other contribution to the official repository, you agree that the copyright holder is granted a perpetual, worldwide, royalty-free, irrevocable license to use, modify, integrate, and distribute your contribution as part of this project under this license.
+
+4. Disclaimer
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -24,6 +24,12 @@
 #include <sol/sol.hpp>
 #include <MinHook.h>
 
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
+#include <chrono>
+
 using json = nlohmann::json;
 
 // Comment this line out (or define it via xmake/CMake) to strip all dev logs at compile time

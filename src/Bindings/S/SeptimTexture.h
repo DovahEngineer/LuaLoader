@@ -2,10 +2,13 @@
 
 #include "../../pch.h"
 
-namespace SeptimTexture {
+namespace SeptimTexture
+{
     void Register(sol::state &lua);
-    
-    void SetSeptimTexture(std::string_view a_diffusePath); // enable + patch everything loaded now
-    void ClearSeptimTexture();                              // stop patching (3D reverts on next reload)
-    void RegisterForEvents();                                  // call once on kDataLoaded
+
+    void SetSeptimTexture(std::string_view a_diffusePath);
+    void SetSeptimTextures(const std::vector<std::string> &a_paths);
+    void ClearSeptimTexture();
+    void RegisterForEvents(); 
+    void StopSeptimTextures();
 }

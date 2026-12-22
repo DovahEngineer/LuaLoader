@@ -29,7 +29,9 @@ void ModManager::DispatchEvent(const std::string& eventName)
 
 void ModManager::LoadMods(const std::filesystem::path& directory)
 {
-    Player::RegisterForEvents();
+    loadedMods.clear();
+
+    // Player::RegisterForEvents();
     SeptimTexture::RegisterForEvents();
 
     if (!std::filesystem::exists(directory)) {

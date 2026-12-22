@@ -8,8 +8,8 @@
 
 void BindingManager::Register(sol::state& lua)
 {
-    Player::Register(lua);
+    // Player::Register(lua);
     SeptimTexture::Register(lua);
 
-    LOG_INFO("[BindingManager]: PlayerCharacter bindings registered successfully.");
+    LOG_INFO("[BindingManager]: Bindings registered successfully.");
 }

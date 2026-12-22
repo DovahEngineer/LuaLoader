@@ -5,24 +5,26 @@
 #include "Bindings/BindingManager.h"
 #include "../Bindings/P/Player.h"
 
-ModInstance::ModInstance() { }
+ModInstance::ModInstance() {}
 
 ModInstance::ModInstance(
     std::string modName,
     std::string modVersion,
-    const std::filesystem::path& modDirectory
-)
+    const std::filesystem::path &modDirectory)
     : name(std::move(modName)), version(std::move(modVersion)),
       directory(modDirectory)
-{}
+{
+}
 
 bool ModInstance::Initialize()
 {
-    if (initialized) {
+    if (initialized)
+    {
         return true;
     }
 
-    try {
+    try
+    {
         lua = std::make_unique<sol::state>();
 
         lua->open_libraries(
@@ -30,12 +32,12 @@ bool ModInstance::Initialize()
             sol::lib::package,
             sol::lib::coroutine,
             sol::lib::string,
+            sol::lib::io,
             sol::lib::os,
             sol::lib::math,
             sol::lib::table,
             sol::lib::debug,
-            sol::lib::utf8
-        );
+            sol::lib::utf8);
 
         BindingManager::Register(*lua);
 
@@ -44,13 +46,11 @@ bool ModInstance::Initialize()
         lua->set_function(
             "RegisterForEvent",
             [this](
-                const std::string& eventName,
-                sol::protected_function callback
-            )
+                const std::string &eventName,
+                sol::protected_function callback)
             {
                 RegisterForEvent(eventName, std::move(callback));
-            }
-        );
+            });
 
         lua->set_function(
             "print",
@@ -59,8 +59,10 @@ bool ModInstance::Initialize()
                 sol::state_view luaState(ts);
                 std::string message;
 
-                for (auto arg : args) {
-                    if (!message.empty()) {
+                for (auto arg : args)
+                {
+                    if (!message.empty())
+                    {
                         message += "\t";
                     }
 
@@ -70,25 +72,62 @@ bool ModInstance::Initialize()
                     sol::protected_function_result result =
                         tostring(arg);
 
-                    if (result.valid()) {
+                    if (result.valid())
+                    {
                         message += result.get<std::string>();
                     }
                 }
 
                 logger::info("[{}] {}", name, message);
-            }
-        );
+            });
+
+        lua->set_function(
+            "GetCurrentDirectory",
+            []() -> std::string
+            {
+                try
+                {
+                    return std::filesystem::current_path().string();
+                }
+                catch (const std::filesystem::filesystem_error &e)
+                {
+                    logger::error(
+                        "[LuaLoader] Failed to get current directory: {}",
+                        e.what());
+
+                    return {};
+                }
+            });
+
+        lua->set_function(
+            "GetAbsolutePath",
+            [](const std::string &path) -> std::string
+            {
+                try
+                {
+                    return std::filesystem::absolute(path).string();
+                }
+                catch (const std::filesystem::filesystem_error &e)
+                {
+                    logger::error(
+                        "[LuaLoader] Failed to resolve path '{}': {}",
+                        path,
+                        e.what());
+
+                    return {};
+                }
+            });
 
         LOG_INFO("[ModInstance]: Initialized Lua state for mod: {}", name);
 
         return true;
     }
-    catch (const std::exception& e) {
+    catch (const std::exception &e)
+    {
         LOG_ERROR(
             "[ModInstance]: Failed to initialize Lua state for mod '{}': {}",
             name,
-            e.what()
-        );
+            e.what());
 
         lua.reset();
         initialized = false;
@@ -97,87 +136,88 @@ bool ModInstance::Initialize()
     }
 }
 
-void ModInstance::RegisterForEvent(const std::string& eventName, sol::protected_function callback)
+void ModInstance::RegisterForEvent(const std::string &eventName, sol::protected_function callback)
 {
     eventHandlers[eventName] = std::move(callback);
 
     LOG_INFO(
         "[ModInstance]: Mod '{}' registered event '{}'",
         name,
-        eventName
-    );
+        eventName);
 }
 
-void ModInstance::DispatchEvent(const std::string& eventName)
+void ModInstance::DispatchEvent(const std::string &eventName)
 {
     auto it = eventHandlers.find(eventName);
 
-    if (it == eventHandlers.end()) {
+    if (it == eventHandlers.end())
+    {
         return;
     }
 
-    try {
+    try
+    {
         sol::protected_function_result result = it->second(eventName);
 
-        if (!result.valid()) {
+        if (!result.valid())
+        {
             sol::error error = result;
 
             LOG_ERROR(
                 "[ModInstance]: Event '{}' failed in mod '{}': {}",
                 eventName,
                 name,
-                error.what()
-            );
+                error.what());
         }
     }
-    catch (const std::exception& e) {
+    catch (const std::exception &e)
+    {
         LOG_ERROR(
             "[ModInstance]: Exception in event '{}' for mod '{}': {}",
             eventName,
             name,
-            e.what()
-        );
+            e.what());
     }
 }
 
 bool ModInstance::ExecuteMain()
 {
-    if (!initialized || !lua) {
+    if (!initialized || !lua)
+    {
         LOG_ERROR(
             "[ModInstance]: Cannot execute mod '{}': Lua state is not initialized.",
-            name
-        );
+            name);
 
         return false;
     }
 
     const auto mainFile = directory / this->mainFile;
 
-    if (!std::filesystem::exists(mainFile)) {
+    if (!std::filesystem::exists(mainFile))
+    {
         LOG_ERROR(
             "[ModInstance]: Main script not found for mod '{}': {}",
             name,
-            mainFile.string()
-        );
+            mainFile.string());
 
         return false;
     }
 
-    try {
+    try
+    {
         sol::protected_function_result result =
             lua->safe_script_file(
                 mainFile.string(),
-                &sol::script_pass_on_error
-            );
+                &sol::script_pass_on_error);
 
-        if (!result.valid()) {
+        if (!result.valid())
+        {
             sol::error error = result;
 
             LOG_ERROR(
                 "[ModInstance]: Error in mod '{}': {}",
                 name,
-                error.what()
-            );
+                error.what());
 
             return false;
         }
@@ -186,12 +226,12 @@ bool ModInstance::ExecuteMain()
 
         return true;
     }
-    catch (const std::exception& e) {
+    catch (const std::exception &e)
+    {
         logger::error(
             "[ModInstance]: Exception executing mod '{}': {}",
             name,
-            e.what()
-        );
+            e.what());
 
         return false;
     }
@@ -199,7 +239,8 @@ bool ModInstance::ExecuteMain()
 
 void ModInstance::Shutdown()
 {
-    if (!initialized && !lua) {
+    if (!initialized && !lua)
+    {
         return;
     }
 
@@ -211,17 +252,17 @@ void ModInstance::Shutdown()
     LOG_INFO("[ModInstance]: Shutdown Lua state for mod: {}", name);
 }
 
-const std::string& ModInstance::GetName() const
+const std::string &ModInstance::GetName() const
 {
     return name;
 }
 
-sol::state& ModInstance::GetLuaState()
+sol::state &ModInstance::GetLuaState()
 {
-    if (!lua || !initialized) {
+    if (!lua || !initialized)
+    {
         throw std::runtime_error(
-            "[ModInstance]: State is not initialized for mod: " + name
-        );
+            "[ModInstance]: State is not initialized for mod: " + name);
     }
 
     return *lua;

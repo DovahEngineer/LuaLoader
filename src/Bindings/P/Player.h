@@ -80,11 +80,14 @@ namespace Player
         }
     };
 
-    RE::ScriptEventSourceHolder *holder = nullptr;
-    SpellCastEventSink *sink = nullptr;
+    inline RE::ScriptEventSourceHolder *holder = nullptr;
+    inline SpellCastEventSink *sink = nullptr;
 
-    void RegisterForEvents()
+    inline void RegisterForEvents()
     {
+        g_customShouts.clear();
+        g_shoutSpellCallbacks.clear();
+
         if (!holder)
         {
             holder = RE::ScriptEventSourceHolder::GetSingleton();

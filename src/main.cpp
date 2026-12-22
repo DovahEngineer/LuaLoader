@@ -27,8 +27,6 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
                 return;
             }
 
-            LOG_INFO("DataLoaded received.");
-
             modManager->LoadMods(modsDirectory);
 
             modsLoaded = true;
@@ -40,21 +38,11 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
 
         case SKSE::MessagingInterface::kSaveGame:
         {
-            // Player::OnPreSaveGame();
-
-            // if (auto* taskInterface = SKSE::GetTaskInterface()) {
-            //     taskInterface->AddTask([]() {
-            //         Player::OnPostSaveGame();
-            //     });
-            // }
-
             break;
         }
 
         case SKSE::MessagingInterface::kPreLoadGame:
         {
-            Player::ClearCustomShoutsOnLoad();
-
             if (modsLoaded) {
                 modManager->DispatchEvent("PreLoadGame");
             }
@@ -73,8 +61,6 @@ void OnSKSEMessage(SKSE::MessagingInterface::Message* a_msg)
 
         case SKSE::MessagingInterface::kNewGame:
         {
-            Player::ClearCustomShoutsOnLoad();
-
             if (modsLoaded) {
                 modManager->DispatchEvent("NewGame");
             }

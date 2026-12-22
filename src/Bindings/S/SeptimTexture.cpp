@@ -24,6 +24,111 @@ namespace SeptimTexture
     std::string g_diffusePath;                      // only touched on the main thread
     RE::NiPointer<RE::BSShaderTextureSet> g_texSet; // NiObject, not a form: safe to hold across loads
 
+    namespace
+    {
+        std::thread g_animationThread;
+
+        std::mutex g_animationMutex;
+        std::mutex g_waitMutex;
+
+        std::condition_variable g_waitCondition;
+
+        std::atomic<bool> g_stopAnimation{true};
+
+        constexpr auto kTextureInterval = std::chrono::seconds(3);
+    }
+
+    void StopSeptimTextures()
+    {
+        LOG_INFO("[SeptimTexture] Stopping texture animation.");
+
+        g_stopAnimation = true;
+        g_waitCondition.notify_all();
+
+        if (g_animationThread.joinable())
+        {
+            g_animationThread.join();
+        }
+
+        LOG_INFO("[SeptimTexture] Texture animation stopped.");
+    }
+
+    void SetSeptimTextures(const std::vector<std::string> &a_paths)
+    {
+        std::lock_guard<std::mutex> lock(g_animationMutex);
+
+        // Stop the previous animation.
+        StopSeptimTextures();
+
+        if (a_paths.empty())
+        {
+            LOG_WARN("[SeptimTexture] No texture paths provided.");
+            return;
+        }
+
+        // Remove empty paths.
+        std::vector<std::string> paths;
+
+        for (const auto &path : a_paths)
+        {
+            if (!path.empty())
+            {
+                paths.push_back(path);
+            }
+        }
+
+        if (paths.empty())
+        {
+            LOG_ERROR("[SeptimTexture] No valid texture paths provided.");
+            return;
+        }
+
+        LOG_INFO(
+            "[SeptimTexture] Starting texture animation. Texture count: {}",
+            paths.size());
+
+        g_stopAnimation = false;
+
+        g_animationThread = std::thread(
+            [paths = std::move(paths)]()
+            {
+                std::size_t index = 0;
+
+                LOG_INFO("[SeptimTexture] Animation worker started.");
+
+                while (!g_stopAnimation.load())
+                {
+
+                    const auto &path = paths[index];
+
+                    LOG_INFO(
+                        "[SeptimTexture] Applying texture {}/{}: '{}'",
+                        index + 1,
+                        paths.size(),
+                        path);
+
+                    // Schedule texture replacement.
+                    SetSeptimTexture(path);
+
+                    // Advance texture index.
+                    index = (index + 1) % paths.size();
+
+                    // Interruptible 3-second wait.
+                    std::unique_lock<std::mutex> waitLock(g_waitMutex);
+
+                    g_waitCondition.wait_for(
+                        waitLock,
+                        kTextureInterval,
+                        []
+                        {
+                            return g_stopAnimation.load();
+                        });
+                }
+
+                LOG_INFO("[SeptimTexture] Animation worker exiting.");
+            });
+    }
+
     // Newer CommonLib (alandtse/CommonLibVR ng): runtime data has `shaderProperty`
     // Older CommonLibSSE(-NG): runtime data / BSGeometry has `properties[States::kEffect]`
     // Templated so the unused branch is discarded instead of failing to compile.
@@ -43,6 +148,8 @@ namespace SeptimTexture
     std::string NormalizePath(std::string_view a_path)
     {
         std::string path(a_path);
+
+        /*
         std::replace(path.begin(), path.end(), '/', '\\');
 
         constexpr std::string_view prefix = "textures\\";
@@ -52,7 +159,9 @@ namespace SeptimTexture
                        [](char a, char b)
                        { return a == static_cast<char>(std::tolower(static_cast<unsigned char>(b))); });
 
-        return hasPrefix ? path : std::string(prefix) + path;
+        return hasPrefix ? path : std::string(prefix) + path;*/
+
+        return path;
     }
 
     // Build a texture set that keeps the original's other slots (normal, glow, env...) and only replaces diffuse
@@ -218,32 +327,103 @@ namespace SeptimTexture
 
     void SetSeptimTexture(std::string_view a_diffusePath)
     {
+        LOG_INFO("[SeptimTexture] SetSeptimTexture called. Path: '{}'", a_diffusePath);
+
         auto *tasks = SKSE::GetTaskInterface();
-        if (!tasks || a_diffusePath.empty())
+
+        if (!tasks)
         {
+            LOG_ERROR("[SeptimTexture] SKSE TaskInterface unavailable.");
             return;
         }
 
+        if (a_diffusePath.empty())
+        {
+            LOG_WARN("[SeptimTexture] Diffuse texture path is empty.");
+            return;
+        }
+
+        LOG_INFO("[SeptimTexture] Scheduling texture replacement task.");
+
         tasks->AddTask([path = NormalizePath(a_diffusePath)]()
                        {
-            g_diffusePath = path;
-            g_enabled = true;
+        LOG_INFO("[SeptimTexture] Game-thread task started.");
+        LOG_INFO("[SeptimTexture] Normalized texture path: '{}'", path);
 
-            // Patch Septims that are already in the loaded world
-            if (auto *tes = RE::TES::GetSingleton())
-            {
-                // This CommonLib passes a pointer (std::function<ForEachResult(TESObjectREFR*)>)
-                tes->ForEachReference([](RE::TESObjectREFR *a_ref)
-                                      {
-                    if (a_ref)
-                    {
-                        if (auto *base = a_ref->GetBaseObject(); base && base->GetFormID() == kGoldFormID)
-                        {
-                            PatchGeometry(a_ref->Get3D());
-                        }
-                    }
-                    return RE::BSContainer::ForEachResult::kContinue; });
-            } });
+        if (path.empty()) {
+            LOG_ERROR("[SeptimTexture] Normalized texture path is empty.");
+            return;
+        }
+
+        g_diffusePath = path;
+        g_enabled = true;
+
+        LOG_INFO("[SeptimTexture] Texture replacement enabled.");
+
+        auto* tes = RE::TES::GetSingleton();
+
+        if (!tes) {
+            LOG_ERROR("[SeptimTexture] TES singleton unavailable.");
+            return;
+        }
+
+        LOG_INFO("[SeptimTexture] Starting loaded-world reference scan.");
+
+        std::uint32_t referenceCount = 0;
+        std::uint32_t septimCount = 0;
+        std::uint32_t patchedCount = 0;
+        std::uint32_t unloadedCount = 0;
+
+        tes->ForEachReference([&](RE::TESObjectREFR* a_ref)
+        {
+            ++referenceCount;
+
+            if (!a_ref) {
+                return RE::BSContainer::ForEachResult::kContinue;
+            }
+
+            auto* base = a_ref->GetBaseObject();
+
+            if (base && base->GetFormID() == kGoldFormID) {
+                ++septimCount;
+
+                LOG_INFO(
+                    "[SeptimTexture] Found Septim reference: {:08X}",
+                    a_ref->GetFormID()
+                );
+
+                auto* root = a_ref->Get3D();
+
+                if (!root) {
+                    ++unloadedCount;
+
+                    LOG_WARN(
+                        "[SeptimTexture] Septim {:08X} has no loaded 3D.",
+                        a_ref->GetFormID()
+                    );
+
+                    return RE::BSContainer::ForEachResult::kContinue;
+                }
+
+                LOG_INFO(
+                    "[SeptimTexture] Patching Septim {:08X}.",
+                    a_ref->GetFormID()
+                );
+
+                PatchGeometry(root);
+                ++patchedCount;
+            }
+
+            return RE::BSContainer::ForEachResult::kContinue;
+        });
+
+        LOG_INFO(
+            "[SeptimTexture] Scan complete. References: {}, Septims found: {}, patched: {}, unloaded: {}",
+            referenceCount,
+            septimCount,
+            patchedCount,
+            unloadedCount
+        ); });
     }
 
     void ClearSeptimTexture()
@@ -263,11 +443,30 @@ namespace SeptimTexture
             });
 
         septim.set_function(
+            "SetSeptimTextures",
+            [](sol::table a_paths) -> void
+            {
+                std::vector<std::string> paths;
+
+                for (const auto &pair : a_paths)
+                {
+                    if (pair.first.is<int>() && pair.second.is<std::string>())
+                    {
+                        paths.push_back(pair.second.as<std::string>());
+                    }
+                }
+
+                SeptimTexture::SetSeptimTextures(paths);
+            });
+
+        septim.set_function(
             "ClearSeptimTexture",
             []() -> void
             {
                 SeptimTexture::ClearSeptimTexture();
             });
+
+        lua["Septim"] = septim;
 
         LOG_INFO("[SeptimTexture]: Registered SeptimTexture bindings.");
     }

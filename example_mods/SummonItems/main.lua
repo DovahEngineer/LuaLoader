@@ -90,7 +90,7 @@ local TOWNS = {
 }
 
 -- Chance (0.0 to 1.0) that "Summon Mystery Item" teleports you to a random town instead
-local TOWN_TELEPORT_CHANCE = 0.25
+local TOWN_TELEPORT_CHANCE = 0.1
 
 -- Combined pool for the mystery shout
 local ALL_ITEMS = {}
@@ -146,10 +146,9 @@ local function RegisterShouts()
 end
 
 RegisterForEvent("SaveLoaded", function()
-    print("Save Loaded")
     RegisterShouts()
 end)
 
 RegisterForEvent("DataLoaded", function()
-    print("Data Loaded")
+    --RegisterShouts()
 end)
